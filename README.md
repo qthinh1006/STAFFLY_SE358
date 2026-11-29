@@ -14,7 +14,7 @@ C#, WPF (MVVM), .NET 8, Entity Framework Core, Microsoft SQL Server 2022.
 
 | Họ tên | Phụ trách |
 |---|---|
-| Nguyễn Tiến Thanh | PM, khởi tạo dự án, chấm công, release |
-| Huỳnh Quốc Thịnh | Database, đăng nhập và bảo mật, tài khoản, audit log, logic dashboard |
-| Lê Trọng Nghĩa | Phòng ban, hợp đồng, nhân viên |
-| Nguyễn Tường Vy | UI/UX, khung MainWindow, tính lương, giao diện dashboard |
+| Trần Thị Hồng Thanh | PM, khởi tạo dự án, chấm công, release |
+| Nguyễn Huỳnh Quốc Thịnh | Database, đăng nhập và bảo mật, tài khoản, audit log, logic dashboard |
+| Nguyễn Quang Nghĩa | Phòng ban, hợp đồng, nhân viên |
+| Lê Nguyễn Kiều Vy | UI/UX, khung MainWindow, tính lương, giao diện dashboard |

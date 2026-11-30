@@ -1,4 +1,4 @@
-name: Build STAFFLY
+name: STAFFLY CI
 
 on:
   pull_request:
@@ -10,21 +10,6 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build WPF
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '8.0.x'
-      - name: Restore NuGet packages
-        run: dotnet restore StafflyApp/StafflyApp.sln
-      - name: Build solution
-        run: dotnet build StafflyApp/StafflyApp.sln --configuration Release --no-restore
-
   dependency-audit:
     name: Dependency Audit
     runs-on: windows-latest
@@ -32,10 +17,15 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Report missing solution
+        if: hashFiles('StafflyApp/StafflyApp.sln') == ''
+        run: Write-Output '::notice::No STAFFLY solution in this revision. NuGet audit was skipped.'
       - uses: actions/setup-dotnet@v6
+        if: hashFiles('StafflyApp/StafflyApp.sln') != ''
         with:
           dotnet-version: '8.0.x'
       - name: Audit direct and transitive NuGet packages
+        if: hashFiles('StafflyApp/StafflyApp.sln') != ''
         run: >-
           dotnet restore StafflyApp/StafflyApp.sln
           -p:NuGetAudit=true

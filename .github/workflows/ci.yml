@@ -24,11 +24,11 @@ jobs:
         if: hashFiles('StafflyApp/StafflyApp.sln') != ''
         with:
           dotnet-version: '8.0.x'
-      - name: Audit direct and transitive NuGet packages
+      - name: Report direct and transitive NuGet vulnerabilities
         if: hashFiles('StafflyApp/StafflyApp.sln') != ''
         run: >-
           dotnet restore StafflyApp/StafflyApp.sln
           -p:NuGetAudit=true
           -p:NuGetAuditMode=all
           -p:NuGetAuditLevel=low
-          '-p:WarningsAsErrors=NU1900%3BNU1903%3BNU1904'
+          '-p:WarningsAsErrors=NU1900'

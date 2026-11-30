@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   build:
+    name: Build WPF
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v6
@@ -23,3 +24,21 @@ jobs:
         run: dotnet restore StafflyApp/StafflyApp.sln
       - name: Build solution
         run: dotnet build StafflyApp/StafflyApp.sln --configuration Release --no-restore
+
+  dependency-audit:
+    name: Dependency Audit
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+      - name: Audit direct and transitive NuGet packages
+        run: >-
+          dotnet restore StafflyApp/StafflyApp.sln
+          -p:NuGetAudit=true
+          -p:NuGetAuditMode=all
+          -p:NuGetAuditLevel=low
+          '-p:WarningsAsErrors=NU1900%3BNU1903%3BNU1904'

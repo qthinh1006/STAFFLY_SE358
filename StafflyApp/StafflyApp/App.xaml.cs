@@ -72,6 +72,7 @@ namespace StafflyApp
             services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             services.AddScoped<IDepartmentRepository, DepartmentRepository>();
             // 7. Đăng ký Services
+            services.AddTransient<StafflyApp.Services.EmployeeService>();
 
             // 8. Đăng ký Views
             services.AddTransient<LoginWindow>();

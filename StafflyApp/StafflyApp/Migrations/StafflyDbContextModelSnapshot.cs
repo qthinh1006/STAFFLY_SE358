@@ -255,7 +255,7 @@ namespace StafflyApp.Migrations
 
                 b.Property<string>("Email")
                     .IsRequired()
-                    .HasColumnType("nvarchar(max)");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("FullName")
                     .IsRequired()
@@ -263,7 +263,7 @@ namespace StafflyApp.Migrations
 
                 b.Property<string>("Phone")
                     .IsRequired()
-                    .HasColumnType("nvarchar(max)");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("Position")
                     .HasColumnType("nvarchar(max)");
@@ -278,6 +278,10 @@ namespace StafflyApp.Migrations
                 b.HasKey("EmployeeID");
 
                 b.HasIndex("DepartmentID");
+
+                b.HasIndex("Email").IsUnique();
+
+                b.HasIndex("Phone").IsUnique();
 
                 b.ToTable("Employees");
             });

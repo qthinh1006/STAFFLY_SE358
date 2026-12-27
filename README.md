@@ -1,106 +1,153 @@
 # STAFFLY: A Human Resource Management System
 
-STAFFLY is an enterprise-grade desktop human resource management software built using **WPF (.NET Framework / .NET Core)** and **Microsoft SQL Server**. Adhering strictly to the **MVVM Architectural Pattern**, the system empowers organizations with secure multi-level payroll calculation pipelines, real-time analytics dashboards, robust administrative logging frameworks, and bulletproof user security.
+STAFFLY is a desktop human resource management application built with **WPF on .NET 8** and **Microsoft SQL Server**, following the MVVM pattern. It covers employee records, departments and headcount limits, attendance import, payroll approval, an HR dashboard and audit logs.
 
----
+Course project for SE358, Team 10.
 
-## Technology Stack & Requirements
+## Technology stack
 
-- **Frontend Interface:** WPF (Windows Presentation Foundation)
-- **Architecture Pattern:** MVVM (Model-View-ViewModel) via CommunityToolkit.Mvvm
-- **Data Visualization Engine:** LiveCharts.Wpf (PieSeries & ColumnSeries graphs)
-- **Database Backend:** Microsoft SQL Server
-- **ORM / Data Access Layer:** Entity Framework Core (EF Core)
+| Part | Technology |
+|---|---|
+| User interface | WPF (`net8.0-windows`), Material Design in XAML |
+| Pattern | MVVM with CommunityToolkit.Mvvm |
+| Database | Microsoft SQL Server |
+| Data access | Entity Framework Core 8, Microsoft.Data.SqlClient |
+| Excel import | EPPlus 8 (non-commercial license) |
+| Charts | LiveCharts.Wpf |
+| Password hashing | BCrypt.Net-Next |
 
----
+## Features by role
 
-## Key System Features
+### System Admin
 
-The STAFFLY system architecture is engineered to provide robust features distributed logically across three distinctive system user roles (Actors):
+- **Accounts:** create user accounts, assign roles, lock or unlock accounts and reset passwords.
+- **Audit Logs:** view recorded actions and search them by action or detail.
+- **Dept Limits:** set the headcount limit of each department.
 
-### 1. System Admin 
-- **Manage User Accounts:** Automates profile provisioning, administrative registration, and secure lifecycle maintenance for both HR Manager and HR Staff credentials.
-- **Assign Role-Based Access Control (RBAC):** Enforces a multi-level access control matrix ensuring strict operational separation (e.g., restricting payroll validation exclusively to Managers, while limiting input permissions to Staff).
-- **Maintain Audit Logs:** Chronicles critical backend data mutations and entry timestamps into untampered system trails, ensuring complete operational transparency.
-- **Manage Departments:** Architectures the core departmental organization layout and administrative structural divisions within the master node.
+### HR Manager
 
-### 2. HR Manager 
-- **Approve Payroll & Bonuses:** Executes final fiscal reviews and multi-tier approval authorizations on compiled monthly salary spreadsheets submitted by HR Staff.
-- **Process Monthly Attendance:** Audits monthly transactional clock-in logs and evaluates administrative leave requests, lateness patterns, or contextual shift overrides.
-- **View Department Reports:** Generates aggregated macro-level insights on business units (e.g., identifying severe department understaffing or high turnover rates) and compiles departmental expenditure metrics to support high-level corporate budget auditing.
-- **Review HR Analytics Dashboards (Intelligent Extended Feature):** Aggregates cross-context statistics into intuitive real-time graphical representations tracking workforce metrics and department allocations to support strategic decision-making.
-- **Update Departmental Transfer:** Governs internal organizational relocations by dynamically tracking and archiving continuous career history paths, ensuring database headcount reporting always reflects true organizational states.
+- **Dashboard:** active workforce, monthly payroll budget by department and headcount share.
+- **Employees:** view employee profiles and transfer employees between departments. A transfer is blocked when the target department is full, and each transfer is written to the audit log.
+- **Departments:** import monthly attendance from Excel and compare absences and late arrivals by department.
+- **Payroll:** approve or reject the payroll sheets submitted by HR Staff.
 
-### 3. HR Staff 
-- **Maintain Employee Records:** Coordinates core staff operational profiles, updates profile information parameters, and chronicles contextual contractual adjustment lifecycles.
-- **Generate Payroll Reports:** Calculates monthly salary distributions based on attendance logs and bonus entries, executing programmatic data validation checks before submission to the HR Manager.
-- **Assign Employees to Departments:** Binds individual employee units to designated departments while actively enforcing headcount allocation locks (`HeadcountLimit` vs `CurrentStaffCount`) to trigger system warnings if a department exceeds its capacity constraints.
+### HR Staff
 
----
+- **Employees:** add and update employee records, including contract type and department. A new employee cannot be added to a department that has reached its headcount limit.
+- **Payroll:** download the Excel template, import a payroll sheet, review validation errors and submit it to the HR Manager.
 
-## Project Structural Directory (MVVM Pattern)
+## Scope of this version
 
-The project workspace layout strictly conforms to software engineering separation of concerns:
+STAFFLY is a desktop application that connects directly to SQL Server. Attendance data comes from Excel files.
+
+This version does not include leave requests, recruitment, performance evaluation, social insurance, a Web API or biometric attendance devices.
+
+## Project structure
+
 ```text
-Staffly/
-│
-├── Models/             # Database Entities & Data Structures (EF Core Mappings)
-├── ViewModels/         # Application Core State & Presentation Logic
-├── Views/              # WPF XAML Visual Interface Layouts & Styles
-│   └── Shared/         # Reusable Custom Controls & Core Component UI
-│
-├── Database/           # DbContext Configurations & Migration Scripts
-├── Converters/         # UI Content Value Converters (XAML Data Formatters)
-└── App.config          # Core Context Global Configuration Metadata
+├── .github/workflows/        # CI build, dependency audit and release
+├── SQLQuery1.sql             # Early design script, not needed for setup
+├── SQLQuery2.sql             # Early design script, not needed for setup
+└── StafflyApp/
+    ├── StafflyApp.sln
+    └── StafflyApp/
+        ├── Assets/           # Logos and payslip HTML template
+        ├── Business/         # Excel helper
+        ├── Data/             # StafflyDbContext, connection settings, repositories
+        ├── Documents/        # ERD and SQL design script
+        ├── Helpers/          # Password hashing, user session, XAML converter
+        ├── Migrations/       # EF Core migrations
+        ├── Models/           # Entities and import models
+        ├── Services/         # Employee, payroll and Excel services
+        ├── ViewModels/
+        ├── Views/
+        ├── App.xaml
+        └── appsettings.json  # Database connection string
 ```
----
 
-## Local Installation & Database Setup Guide
+## Setup
 
-Follow these sequential deployment instructions to host and initiate the application workspace locally:
+### Requirements
 
-### 1. Database Initialization via EF Core
-1. Ensure your local instance of **Microsoft SQL Server Management Studio (SSMS)** is online.
-2. Open the project solution file using Visual Studio and navigate to the database connection string (located inside `App.config`, `appsettings.json`, or encapsulated within `StafflyDbContext.cs`).
-3. Update the connection parameter string to target your local SQL Server instance node:
-   ```csharp
-   "Server=YOUR_LOCAL_SERVER_NAME;Database=STAFFLY;Trusted_Connection=True;"
-4. Access the Package Manager Console inside Visual Studio and issue the database compilation command to deploy the structure onto your SQL Server:
-PowerShell
-PM> Update-Database
-### 2. Solution Compilation and Runtime Hosting
-1. Perform a fresh workspace optimization to flush older files and unlock assembly locks (MSB3027 / MSB3021):
-- Navigate to the top menu and select Build => Clean Solution
-- Navigate to the top menu and select Build => Rebuild Solution
-2. Press F5 or click Start to run the STAFFLY desktop environment.
-### 3. Operational Prerequisites
-Before initializing the monthly attendance workflows or generating structural payroll distributions within the system, the following external data components must be prepared and formatted correctly:
-1. **Structured Attendance Log Sheet (`.xlsx`):** The system requires a pre-validated spreadsheet containing core operational columns, specifically: **Employee ID**, **Employee Name**, **Date**, and **Attendance Status (Late/Absent)** to feed the `Process Monthly Attendance` runtime module.
-2. **Base Salary & Bonus Matrix:** Pre-validated payroll baseline spreadsheets structured meticulously by **Month** and **Department**. These source files are required by the HR Staff to execute mandatory data validation checks before submitting the compiled sheets to the **HR Manager** for final fiscal approval.
+- Windows 10 or 11
+- Visual Studio 2022 with the **.NET desktop development** workload, or the .NET 8 SDK
+- Microsoft SQL Server (Express is enough)
 
----
+### 1. Get the source
 
-## Default System CredentialsFor assessment 
-For assessment and local demo validation purposes, you can use the default automated seed profiles below to log into the respective system interface roles:
-- System Admin: username: admin // password: 123
-- HR Manager: username: manager // password: abc
-- HR Staff: username: staff // password: a1b2
-
----
-
-## Git Branch Convergence Safety Routine
-To maintain maximum code stability and prevent repository corruption, always adhere to this collaborative delivery routine when merging work streams into the main product line:
-1. Stage and commit local code updates safely on your active branch:
-```bash 
-git add .
-git commit -m "Your descriptive change log message"
-```
-2. Pull down the latest verified version of the cloud repo:
 ```bash
-git pull origin main
+git clone https://github.com/qthinh1006/STAFFLY_SE358.git
 ```
-3. Resolve any textual collisions (Merge Conflicts) inside Visual Studio's layout merge grid before executing compilation.
-4. Push your compiled, bug-free codebase directly back onto the remote repository:
+
+Open `StafflyApp/StafflyApp.sln` in Visual Studio.
+
+### 2. Set the connection string
+
+Edit `StafflyApp/StafflyApp/appsettings.json`. The default value points to a local SQL Server Express instance and a database named `QLNS`:
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=.\\SQLEXPRESS;Database=QLNS;Trusted_Connection=True;TrustServerCertificate=True;"
+  }
+}
+```
+
+Change `Server` to match your instance, for example `Server=.` for a default instance.
+
+### 3. Create the database
+
+In Visual Studio, open **Tools > NuGet Package Manager > Package Manager Console** and run:
+
+```powershell
+Update-Database
+```
+
+The migrations create the `QLNS` database, five departments and three demo accounts. There is no sample employee data. Do not run the SQL scripts in the repository first, because their tables conflict with the migrations.
+
+### 4. Run the application
+
+Press **F5** in Visual Studio. To use the command line instead, run it from the project folder so that `appsettings.json` is found:
+
 ```bash
-git push origin main
+cd STAFFLY_SE358/StafflyApp/StafflyApp
+dotnet run
 ```
+
+If the build reports that a file is locked (MSB3027 or MSB3021), close the running application and rebuild.
+
+## Demo accounts
+
+| Role | Username | Password |
+|---|---|---|
+| System Admin | `admin` | `123` |
+| HR Manager | `manager` | `abc` |
+| HR Staff | `staff` | `a1b2` |
+
+These accounts are for local demos only. Do not use this version with real employee data.
+
+## Excel file formats
+
+Both imports read the first worksheet of the file.
+
+**Attendance** (HR Manager, Departments): the first row is the header and the columns must be in this order.
+
+| Column A | Column B | Column C | Column D |
+|---|---|---|---|
+| Employee ID | Employee Name | Date | Status (`Late` or `Absent`) |
+
+Importing a month replaces all attendance records already saved for that month.
+
+**Payroll** (HR Staff, Payroll): use the template downloaded from the Payroll screen. Its columns are `Employee ID`, `Basic Salary`, `Bonuses` and `Deductions`. A sheet must pass validation before it can be submitted.
+
+## Contributing
+
+1. Create a branch from the latest `main`, for example `feature/<name>` or `fix/<name>`.
+2. Commit, push the branch and open a pull request into `main`.
+3. Merge after the **Build WPF** and **Dependency Audit** checks pass.
+
+Do not push directly to `main`.
+
+## Release
+
+Pushing a tag that starts with `v`, such as `v1.0`, runs `.github/workflows/release.yml`. The workflow publishes a self-contained Windows x64 build and attaches `STAFFLY-win-x64.zip` to a GitHub release. The database still has to be created with the steps above.

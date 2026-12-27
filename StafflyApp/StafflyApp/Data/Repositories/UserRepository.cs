@@ -79,11 +79,7 @@ namespace StafflyApp.Data.Repositories
                         // Fallback check chuỗi thô cho eed data cũ
                         if (!isPasswordValid)
                         {
-                            string unameLower = username.ToLower();
-                            isPasswordValid = (password == hashedPasswordInDb)
-                                           || (unameLower == "admin" && password == "123")
-                                           || (unameLower == "manager" && password == "abc")
-                                           || (unameLower == "staff" && password == "a1b2");
+                            isPasswordValid = (password == hashedPasswordInDb);
                         }
 
                         if (isPasswordValid)

@@ -21,7 +21,7 @@ namespace StafflyApp
         {
             // 1. Khởi tạo Configuration để đọc file appsettings.json
             var builder = new ConfigurationBuilder()
-                .SetBasePath(Directory.GetCurrentDirectory())
+                .SetBasePath(AppContext.BaseDirectory)
                 .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
 
             Configuration = builder.Build();

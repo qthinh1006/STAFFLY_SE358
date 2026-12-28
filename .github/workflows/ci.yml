@@ -22,6 +22,8 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Restore NuGet packages
         run: dotnet restore StafflyApp/StafflyApp.sln
+      - name: Attendance regression checks
+        run: dotnet run --project tests/AttendanceRegression --configuration Release
       - name: Build solution
         run: dotnet build StafflyApp/StafflyApp.sln --configuration Release --no-restore
 
@@ -46,4 +48,4 @@ jobs:
           -p:NuGetAudit=true
           -p:NuGetAuditMode=all
           -p:NuGetAuditLevel=low
-          '-p:WarningsAsErrors=NU1900'
+          '-p:WarningsAsErrors=NU1900;NU1903;NU1904'

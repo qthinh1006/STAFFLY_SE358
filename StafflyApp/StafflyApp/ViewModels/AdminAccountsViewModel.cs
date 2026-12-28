@@ -142,7 +142,7 @@ namespace StafflyApp.ViewModels
                     u.Password = BCrypt.Net.BCrypt.HashPassword(randomPass);
                     u.IsDefaultPassword = true;
                     u.IsResetRequested = false; 
-                    u.TempPasswordPlain = randomPass; 
+                    u.TempPasswordPlain = null;
                     db.SaveChanges();
                     UserRepository.LogAction(UserSession.Instance.UserID, "RESET_PASSWORD", $"Admin reset password for user ID: {u.UserID} - Username: {u.Username}");
                     LoadActiveAccounts();

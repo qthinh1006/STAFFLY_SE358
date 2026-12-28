@@ -1,0 +1,6 @@
+**/bin/
+**/obj/
+.vs/
+build-review.log
+restore-review.log
+dependency-audit.json

@@ -97,7 +97,6 @@ namespace StafflyApp.Data.Repositories
                                 IsResetRequested = reader["IsResetRequested"] != DBNull.Value ? Convert.ToBoolean(reader["IsResetRequested"]) : false,
                                 TempPasswordPlain = reader["TempPasswordPlain"] != DBNull.Value ? reader["TempPasswordPlain"].ToString() : null
                             };
-                            LogAction(user.UserID, "LOGIN", $"User {user.Username} logged in successfully.");
                             return user;
                         }
                     }

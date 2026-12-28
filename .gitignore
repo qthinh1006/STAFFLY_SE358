@@ -4,3 +4,9 @@
 build-review.log
 restore-review.log
 dependency-audit.json
+
+*-review.log
+*-baseline.log
+seed-hashes.log
+pdf-package.log
+artifacts/

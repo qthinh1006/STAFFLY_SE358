@@ -26,6 +26,26 @@ jobs:
         run: dotnet run --project tests/AttendanceRegression --configuration Release
       - name: Build solution
         run: dotnet build StafflyApp/StafflyApp.sln --configuration Release --no-restore
+      - name: SQL Server integration tests
+        shell: pwsh
+        env:
+          STAFFLY_CONNECTION_STRING: 'Server=(localdb)\StafflyC25;Database=StafflyTestCI;Integrated Security=True;TrustServerCertificate=True;'
+        run: |
+          $localDb = Get-Command SqlLocalDB.exe -ErrorAction SilentlyContinue
+          if (!$localDb) {
+            $localDbPath = Get-ChildItem 'C:\Program Files\Microsoft SQL Server' -Filter SqlLocalDB.exe -Recurse | Select-Object -First 1 -ExpandProperty FullName
+          } else { $localDbPath = $localDb.Source }
+          if (!$localDbPath) { throw 'SQL Server LocalDB is required; integration checks were not run.' }
+          & $localDbPath create StafflyC25 -s
+          if ($LASTEXITCODE -ne 0) { throw 'Could not start the isolated SQL Server test instance.' }
+          dotnet run --project tests/SqlIntegration --configuration Release
+          if ($LASTEXITCODE -ne 0) { throw 'SQL Server integration tests failed.' }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: staffly-sql-integration-evidence
+          path: artifacts/sql-integration/
+          if-no-files-found: warn
 
   dependency-audit:
     name: Dependency Audit

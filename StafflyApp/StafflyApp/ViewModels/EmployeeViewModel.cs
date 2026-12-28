@@ -1,10 +1,11 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.AspNetCore.Http.Internal;
 using Microsoft.EntityFrameworkCore;
 using StafflyApp.Data;
 using StafflyApp.Data.Repositories;
 using StafflyApp.Models;
+using StafflyApp.Services;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -205,42 +206,12 @@ namespace StafflyApp.ViewModels
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(SelectedEmployee.FullName))
-                {
-                    MessageBox.Show("Employee name cannot be empty!", "Validation Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-
-                using (var db = new StafflyDbContext())
-                {
-                    db.Employees.Update(SelectedEmployee);
-
-                    var contract = db.Contracts.FirstOrDefault(c => c.EmployeeID == SelectedEmployee.EmployeeID);
-                    if (contract == null)
-                    {
-                        contract = new Contract { EmployeeID = SelectedEmployee.EmployeeID };
-                        db.Contracts.Add(contract);
-                    }
-                    contract.ContractType = SelectedContractType;
-
-                    if (await db.SaveChangesAsync() > 0)
-                    {
-                        UserRepository.LogAction(
-                            StafflyApp.Helpers.UserSession.Instance.UserID,
-                            "UPDATE_EMPLOYEE",
-                            $"Updated profile for Employee: '{SelectedEmployee.FullName}' (ID: {SelectedEmployee.EmployeeID}) with contract type: '{SelectedContractType}'.");
-                    }
-                }
-
-                IsEditMode = false;
-                IsNotEditMode = true;
-                _ = LoadData();
-                MessageBox.Show("Employee details and contract updated successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                EmployeeOperations.Save(SelectedEmployee, SelectedContractType);
+                IsEditMode = false; IsNotEditMode = true;
+                await LoadData();
+                MessageBox.Show("Employee details and contract updated successfully!", "Success");
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Save changes failed: " + ex.Message, "Database Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Validation / database error"); }
         }
 
         [RelayCommand]
@@ -252,51 +223,16 @@ namespace StafflyApp.ViewModels
 
         private void ExecuteTransfer()
         {
-            if (SelectedTargetDept == null) return;
-
+            if (SelectedTargetDept == null || EditingEmployee == null) return;
             try
             {
-                using (var db = new StafflyDbContext())
-                {
-                    var emp = db.Employees.Find(EditingEmployee.EmployeeID);
-                    var newDept = db.Departments.FirstOrDefault(d => d.DepartmentID == SelectedTargetDept.DepartmentID);
-                    var oldDept = db.Departments.FirstOrDefault(d => d.DepartmentID == emp.DepartmentID);
-
-                    if (emp == null || newDept == null) return;
-
-                    if (newDept.CurrentStaffCount >= newDept.HeadcountLimit)
-                    {
-                        MessageBox.Show($"{newDept.DepartmentName} has reached its headcount limit.", "Transfer Denied", MessageBoxButton.OK, MessageBoxImage.Warning);
-                        return;
-                    }
-
-                    int oldDeptId = emp.DepartmentID ?? 0;
-                    string oldDeptName = oldDept != null ? oldDept.DepartmentName : "No Department";
-                    emp.DepartmentID = newDept.DepartmentID;
-
-                    newDept.CurrentStaffCount += 1;
-                    if (oldDept != null) oldDept.CurrentStaffCount -= 1;
-
-                    if (db.SaveChanges() > 0)
-                    {
-                        UserRepository.LogAction(
-                            StafflyApp.Helpers.UserSession.Instance.UserID,
-                            "TRANSFER_DEPARTMENT",
-                            $"Transferred Employee '{emp.FullName}' (ID: {emp.EmployeeID}) from '{oldDeptName}' to '{newDept.DepartmentName}'."
-                        );
-
-                        _ = LoadData();
-                        SelectedEmployee.DepartmentName = newDept.DepartmentName;
-                        OnPropertyChanged(nameof(SelectedEmployee));
-
-                        MessageBox.Show("Employee transferred successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
-                    }
-                }
+                EmployeeOperations.Transfer(EditingEmployee.EmployeeID, SelectedTargetDept.DepartmentID);
+                IsDialogOpen = false;
+                _ = LoadData();
+                ViewProfile(EditingEmployee);
+                MessageBox.Show("Employee transferred successfully. History and headcounts saved.", "Success");
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Transfer Error: " + ex.Message, "System Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Transfer denied"); }
         }
 
         [RelayCommand]
@@ -325,80 +261,12 @@ namespace StafflyApp.ViewModels
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(EditingEmployee.FullName))
-                {
-                    MessageBox.Show("Please enter the employee's name!", "Input Required", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-
-                if (EditingEmployee.DepartmentID == null || EditingEmployee.DepartmentID == 0)
-                {
-                    MessageBox.Show("Please assign a department to this employee!", "Validation Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-
-                using (var db = new StafflyDbContext())
-                {
-                    using (var transaction = db.Database.BeginTransaction())
-                    {
-                        try
-                        {
-                            var dept = db.Departments.FirstOrDefault(d => d.DepartmentID == EditingEmployee.DepartmentID);
-
-                            if (dept != null && dept.CurrentStaffCount >= dept.HeadcountLimit)
-                            {
-                                MessageBox.Show($"Save failed: {dept.DepartmentName} has reached its headcount limit ({dept.HeadcountLimit})!",
-                                                "Validation Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                                return;
-                            }
-
-                            EditingEmployee.Department = null;
-
-                            string selectedContractFromForm = EditingEmployee.ContractType ?? "Full-time";
-
-                            db.Employees.Add(EditingEmployee);
-                            if (dept != null) dept.CurrentStaffCount += 1;
-                            db.SaveChanges();
-
-                            var newContract = new Contract
-                            {
-                                EmployeeID = EditingEmployee.EmployeeID,
-                                ContractType = selectedContractFromForm,
-                                BasicSalary = 5000000,
-                                SignDate = DateTime.Now.Date
-                            };
-                            db.Contracts.Add(newContract);
-                            db.SaveChanges();
-
-                            transaction.Commit();
-
-                            UserRepository.LogAction(
-                                StafflyApp.Helpers.UserSession.Instance.UserID,
-                                "ADD_EMPLOYEE",
-                                $"Created new employee: '{EditingEmployee.FullName}' (ID: {EditingEmployee.EmployeeID})."
-                            );
-
-                            IsDialogOpen = false;
-                            _ = LoadData();
-                            MessageBox.Show("New employee added successfully with their contract initialized!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
-                        }
-                        catch (DbUpdateException ex)
-                        {
-                            transaction.Rollback();
-                            HandleDatabaseError(ex);
-                        }
-                        catch (Exception ex)
-                        {
-                            transaction.Rollback();
-                            MessageBox.Show("System error: " + ex.Message);
-                        }
-                    }
-                }
+                EditingEmployee.EmployeeID = EmployeeOperations.Save(EditingEmployee, EditingEmployee.ContractType ?? "Full-time");
+                IsDialogOpen = false;
+                _ = LoadData();
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Critical error: " + ex.Message);
-            }
+            catch (DbUpdateException ex) { HandleDatabaseError(ex); }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Validation / database error"); }
         }
 
         private void HandleDatabaseError(DbUpdateException ex)
@@ -427,58 +295,10 @@ namespace StafflyApp.ViewModels
         private void DeleteEmployee(Employee emp)
         {
             if (emp == null) return;
-
-            if (!string.IsNullOrEmpty(emp.Status) && (emp.Status.Equals("Active", StringComparison.OrdinalIgnoreCase) || emp.Status.Equals("Working", StringComparison.OrdinalIgnoreCase)))
-            {
-                MessageBox.Show($"Cannot delete '{emp.FullName}' because their current status is marked as [{emp.Status}]!\n\n" +
-                                "To remove this record, you must change their status to 'Inactive' or 'Resigned' in their Profile settings first.",
-                                "Action Prohibited", MessageBoxButton.OK, MessageBoxImage.Stop);
-                return;
-            }
-
-            if (MessageBox.Show($"Are you sure you want to permanently delete {emp.FullName} from the master database?", "Confirmation", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
-            {
-                try
-                {
-                    using (var db = new StafflyDbContext())
-                    {
-                        var employeeInDb = db.Employees.FirstOrDefault(e => e.EmployeeID == emp.EmployeeID);
-                        if (employeeInDb != null)
-                        {
-                            // Tìm phòng ban tương ứng của nhân viên đó để trừ bộ đếm số lượng
-                            var dept = db.Departments.FirstOrDefault(d => d.DepartmentID == employeeInDb.DepartmentID);
-                            if (dept != null && dept.CurrentStaffCount > 0)
-                            {
-                                dept.CurrentStaffCount -= 1; // Giảm định biên phòng ban thực tế xuống 1 đơn vị
-                            }
-
-                            int empId = employeeInDb.EmployeeID;
-                            string empName = employeeInDb.FullName;
-
-                            // Thực hiện xóa dòng nhân viên ra khỏi bảng ngay trong cùng kết nối cục bộ
-                            db.Employees.Remove(employeeInDb);
-
-                            // Thực hiện lưu đồng loạt cả hành vi XÓA NHÂN VIÊN và CẬP NHẬT PHÒNG BAN xuống SQL Server
-                            db.SaveChanges();
-
-                            // 3. Ghi Nhật ký Hệ thống (Audit Logs)
-                            UserRepository.LogAction(
-                                StafflyApp.Helpers.UserSession.Instance.UserID,
-                                "DELETE_EMPLOYEE",
-                                $"Permanently removed employee record: '{empName}' (ID: {empId}) from the operational master list."
-                            );
-
-                            // 4. Làm mới lại danh sách DataGrid trên giao diện
-                            _ = LoadData();
-                            MessageBox.Show("Employee deleted and department headcount updated successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Delete Error: " + ex.Message, "System Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
-            }
+            if (MessageBox.Show($"Mark {emp.FullName} as Resigned? Their record is retained and linked accounts are disabled.",
+                "Confirm resignation", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            try { EmployeeOperations.Resign(emp.EmployeeID); _ = LoadData(); }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Resignation failed"); }
         }
     }
 }

@@ -54,7 +54,7 @@ namespace StafflyApp.ViewModels
                     return;
                 }
 
-                UserRepository.LogAction(authenticatedUser.UserID, "LOGIN", $"User {authenticatedUser.Username} logged in successfully.");
+
 
                 // Gán thông tin người dùng vào Session hệ thống
                 UserSession.Instance.UserID = authenticatedUser.UserID;
@@ -92,7 +92,7 @@ namespace StafflyApp.ViewModels
             }
             else
             {
-                ErrorMessage = "Incorrect username or password!";
+                ErrorMessage = "Incorrect credentials, disabled account, or five failed attempts. Contact Admin to unlock.";
             }
         }
         [RelayCommand]

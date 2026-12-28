@@ -15,6 +15,7 @@ namespace StafflyApp.Models
         public string? RoleName { get; set; } 
         public int? EmployeeID { get; set; } 
         public bool IsActive { get; set; }
+        public int FailedLoginAttempts { get; set; }
         public string Email { get; set; } = string.Empty;
         public bool IsDefaultPassword { get; set; } // Cờ Bit kiểm tra mật khẩu mặc định (True/False)
         public DateTime CreatedAt { get; set; }

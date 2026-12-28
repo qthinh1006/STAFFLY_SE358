@@ -126,6 +126,8 @@ If the build reports that a file is locked (MSB3027 or MSB3021), close the runni
 
 After an Admin reset, the Admin must give the temporary password to the user directly. The sign-in screen never reveals or fills it in.
 
+New demo databases force a password change. Five failed attempts lock the account until Admin unlocks it.
+
 These accounts are for local demos only. Do not use this version with real employee data.
 
 ## Excel file formats
@@ -153,3 +155,9 @@ Do not push directly to `main`.
 ## Release
 
 Pushing a tag that starts with `v`, such as `v1.0`, runs `.github/workflows/release.yml`. The workflow publishes a self-contained Windows x64 build and attaches `STAFFLY-win-x64.zip` to a GitHub release. The database still has to be created with the steps above.
+
+## Final handover
+
+See [the role-based user and installation guide](docs/USER_GUIDE.md) for account lockout/reset, employee validation and resignation, department hierarchy, audit PDF export, native backup/restore, and test instructions. The closing migration upgrades unchanged demo passwords to BCrypt without resetting passwords users have already changed.
+
+The release ZIP includes an idempotent `STAFFLY-migrations.sql` script. Apply it before starting this version against an existing database.

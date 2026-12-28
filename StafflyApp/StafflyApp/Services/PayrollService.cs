@@ -1,5 +1,6 @@
 ﻿using OfficeOpenXml;
 using StafflyApp.Data;
+using Microsoft.EntityFrameworkCore;
 using StafflyApp.Models;
 using System;
 using System.IO;
@@ -13,11 +14,12 @@ namespace StafflyApp.Services
         // Hàm Import lương theo Phòng ban, Tháng, Năm
         public string? ImportPayrollExcel(string filePath, int deptId, int month, int year, int currentUserId)
         {
+            if (month < 1 || month > 12 || year < 2000 || year > 9998) return "Select a valid payroll period.";
             OfficeOpenXml.ExcelPackage.License.SetNonCommercialPersonal("STAFFLY");
 
             using (var db = new StafflyDbContext())
             {
-                using (var transaction = db.Database.BeginTransaction())
+                using (var transaction = db.Database.BeginTransaction(System.Data.IsolationLevel.Serializable))
                 {
                     try
                     {
@@ -44,6 +46,7 @@ namespace StafflyApp.Services
 
                         using (var package = new ExcelPackage(new FileInfo(filePath)))
                         {
+                            if (package.Workbook.Worksheets.Count == 0 || package.Workbook.Worksheets[0].Dimension == null) return "Workbook is empty.";
                             var worksheet = package.Workbook.Worksheets[0];
                             int rowCount = worksheet.Dimension.Rows;
                             int columnCount = worksheet.Dimension.Columns;
@@ -61,7 +64,7 @@ namespace StafflyApp.Services
                             }
 
                             // Nếu không tìm thấy dòng tiêu đề chuẩn, fallback về dòng 1
-                            if (headerRow == 0) headerRow = 1;
+                            if (headerRow == 0) return "Employee ID header is missing.";
 
                             // Thiết lập chỉ số cột động dựa trên từ khóa tiêu đề (Khớp 100% với file Import)
                             int colBasic = 2;
@@ -98,14 +101,18 @@ namespace StafflyApp.Services
                                 {
                                     // Kiểm tra nhân viên thuộc phòng ban
                                     var emp = db.Employees.FirstOrDefault(e => e.EmployeeID == empId && e.DepartmentID == deptId);
-                                    if (emp == null) continue;
+                                    if (emp == null || emp.Status == "Resigned") return $"Row {row}: employee is missing, resigned or belongs to another department.";
 
-                                    if (newPayrolls.Any(p => p.EmployeeID == empId)) continue;
+                                    if (newPayrolls.Any(p => p.EmployeeID == empId)) return $"Row {row}: duplicate Employee ID {empId}.";
 
                                     // Ép kiểu an toàn, lỗi định dạng hoặc trống tự trả về 0 chứ không văng app
-                                    decimal basic = decimal.TryParse(basicValue, style, culture, out decimal _basic) ? _basic : 0;
-                                    decimal bonus = decimal.TryParse(bonusValue, style, culture, out decimal _bonus) ? _bonus : 0;
-                                    decimal deduct = decimal.TryParse(deductValue, style, culture, out decimal _deduct) ? _deduct : 0;
+                                    if (!decimal.TryParse(basicValue, style, culture, out decimal basic) || basic < 0)
+                                        return $"Row {row}: invalid basic salary.";
+                                    decimal bonus = 0, deduct = 0;
+                                    if ((!string.IsNullOrWhiteSpace(bonusValue) && !decimal.TryParse(bonusValue, style, culture, out bonus)) || bonus < 0)
+                                        return $"Row {row}: invalid bonus.";
+                                    if ((!string.IsNullOrWhiteSpace(deductValue) && !decimal.TryParse(deductValue, style, culture, out deduct)) || deduct < 0)
+                                        return $"Row {row}: invalid deductions.";
 
                                     var payrollItem = new EmployeePayroll
                                     {
@@ -120,6 +127,7 @@ namespace StafflyApp.Services
                                     };
                                     newPayrolls.Add(payrollItem);
                                 }
+                                else return $"Row {row}: invalid Employee ID.";
                             }
 
                             if (newPayrolls.Count == 0) return "No valid employee payroll records found in the excel file.";

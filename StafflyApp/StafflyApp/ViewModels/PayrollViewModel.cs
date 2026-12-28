@@ -320,6 +320,12 @@ namespace StafflyApp.ViewModels
                                     decimal bonus = decimal.TryParse(rawBonus, style, culture, out decimal b) ? b : 0;
                                     decimal deduction = decimal.TryParse(rawDeduct, style, culture, out decimal d) ? d : 0;
 
+                                    if (tempList.Any(r => r.EmployeeID == empId)) { isRowValid = false; note += "Duplicate Employee ID; "; }
+                                    if (basicSalary < 0 || bonus < 0 || deduction < 0) { isRowValid = false; note += "Amounts cannot be negative; "; }
+                                    if ((!string.IsNullOrWhiteSpace(rawBonus) && !decimal.TryParse(rawBonus, style, culture, out _)) ||
+                                        (!string.IsNullOrWhiteSpace(rawDeduct) && !decimal.TryParse(rawDeduct, style, culture, out _)))
+                                    { isRowValid = false; note += "Invalid bonus or deduction; "; }
+
                                     if (isRowValid)
                                     {
                                         var employeeInDb = db.Employees.FirstOrDefault(e => e.EmployeeID == empId && e.DepartmentID == targetDeptId);

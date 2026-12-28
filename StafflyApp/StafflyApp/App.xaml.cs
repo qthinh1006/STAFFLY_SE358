@@ -59,7 +59,7 @@ namespace StafflyApp
         private void ConfigureServices(IServiceCollection services)
         {
             // 3. Lấy Connection String từ file appsettings.json
-            string connectionString = Configuration.GetConnectionString("DefaultConnection");
+            string connectionString = DatabaseConfig.ConnectionString;
 
             // 4. Đăng ký DbContext với chuỗi kết nối vừa lấy được
             services.AddDbContext<StafflyDbContext>(options =>
@@ -83,6 +83,7 @@ namespace StafflyApp
         {
             base.OnStartup(e);
             // Yêu cầu ServiceProvider lấy ra thực thể LoginWindow đã được cấu hình DI
+            UserRepository.UpgradeLegacyPasswords();
             SyncDepartmentStaffCount();
             var loginWindow = ServiceProvider.GetRequiredService<LoginWindow>();
             loginWindow.Show();

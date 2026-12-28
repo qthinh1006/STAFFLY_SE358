@@ -65,6 +65,15 @@ namespace StafflyApp.ViewModels
             }
         }
 
+        [RelayCommand]
+        private void ExportPdf()
+        {
+            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "PDF files|*.pdf", FileName = "STAFFLY_Audit_" + DateTime.Now.ToString("yyyyMMdd") + ".pdf" };
+            if (dialog.ShowDialog() != true) return;
+            try { Services.AuditPdfService.Export(dialog.FileName, LogsList); System.Windows.MessageBox.Show("Audit PDF exported.", "Export completed"); }
+            catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "Export failed"); }
+        }
+
         // Hàm xóa sạch ô tìm kiếm
         [RelayCommand]
         private void ClearSearch()

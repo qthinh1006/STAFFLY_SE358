@@ -4,7 +4,7 @@ using StafflyApp.Models;
 
 namespace StafflyApp.Data
 {
-    public class StafflyDbContext : DbContext
+    public partial class StafflyDbContext : DbContext
     {
 
         public StafflyDbContext() { } 
@@ -22,7 +22,7 @@ namespace StafflyApp.Data
                     .AddJsonFile("appsettings.json")
                     .Build();
 
-                var connectionString = configuration.GetConnectionString("DefaultConnection");
+                var connectionString = DatabaseConfig.ConnectionString;
 
                 optionsBuilder.UseSqlServer(connectionString);
             }
@@ -36,6 +36,7 @@ namespace StafflyApp.Data
         public DbSet<DepartmentAttendance> DepartmentAttendances { get; set; }
         public DbSet<DepartmentPayrollStatus> DepartmentPayrollStatuses { get; set; }
         public DbSet<EmployeePayroll> EmployeePayrolls { get; set; }
+        public DbSet<TransferHistory> TransferHistories { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -45,6 +46,13 @@ namespace StafflyApp.Data
             modelBuilder.Entity<Payroll>().HasKey(p => p.PayrollID);
             modelBuilder.Entity<Attendance>().HasKey(a => a.AttendanceID);
             modelBuilder.Entity<AuditLog>().HasKey(log => log.LogID);
+            modelBuilder.Entity<AuditLog>().ToTable("AuditLogs", t => t.HasTrigger("TR_AuditLogs_Immutable"));
+            modelBuilder.Entity<TransferHistory>().HasKey(t => t.TransferID);
+            modelBuilder.Entity<TransferHistory>().Property(t => t.FromDepartmentID).HasColumnName("OldDepartmentID");
+            modelBuilder.Entity<TransferHistory>().Property(t => t.ToDepartmentID).HasColumnName("NewDepartmentID");
+            modelBuilder.Entity<TransferHistory>().Property(t => t.TransferDate).HasColumnName("EffectiveDate");
+            modelBuilder.Entity<TransferHistory>().HasOne<Employee>().WithMany().HasForeignKey(t => t.EmployeeID).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Department>().HasOne<Department>().WithMany().HasForeignKey(d => d.ParentDepartmentID).OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<Employee>()
                 .HasIndex(e => e.Email)
@@ -67,9 +75,9 @@ namespace StafflyApp.Data
             );
 
             modelBuilder.Entity<User>().HasData(
-                new User { UserID = 1, Username = "admin", Password = "123", RoleID = 1, RoleName = "Admin", EmployeeID = null, IsActive = true },
-                new User { UserID = 2, Username = "manager", Password = "abc", RoleID = 2, RoleName = "Manager", EmployeeID = null, IsActive = true },
-                new User { UserID = 3, Username = "staff", Password = "a1b2", RoleID = 3, RoleName = "Staff", EmployeeID = null, IsActive = true }
+                new User { UserID = 1, Username = "admin", Password = DemoAccounts.AdminHash, IsDefaultPassword = true, RoleID = 1, RoleName = "Admin", EmployeeID = null, IsActive = true },
+                new User { UserID = 2, Username = "manager", Password = DemoAccounts.ManagerHash, IsDefaultPassword = true, RoleID = 2, RoleName = "Manager", EmployeeID = null, IsActive = true },
+                new User { UserID = 3, Username = "staff", Password = DemoAccounts.StaffHash, IsDefaultPassword = true, RoleID = 3, RoleName = "Staff", EmployeeID = null, IsActive = true }
             );
 
         }

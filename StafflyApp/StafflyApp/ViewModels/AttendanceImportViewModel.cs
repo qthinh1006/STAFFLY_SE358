@@ -109,48 +109,7 @@ namespace StafflyApp.ViewModels
         {
             try
             {
-                using (var db = new StafflyDbContext())
-                {
-                    var validRecords = ImportedAttendanceRecords.ToList();
-                    AttendanceImportRules.Validate(validRecords, SelectedMonth, SelectedYear);
-                    var employeeIds = validRecords.Select(r => r.EmployeeID).Distinct().ToList();
-                    var activeIds = db.Employees.Where(e => employeeIds.Contains(e.EmployeeID) && e.Status != "Resigned")
-                        .Select(e => e.EmployeeID).ToHashSet();
-                    if (!validRecords.Any() || validRecords.Any(r => !r.IsValid || !activeIds.Contains(r.EmployeeID)))
-                    {
-                        MessageBox.Show("No data saved. Reload a valid file for the selected period.", "Validation error");
-                        return;
-                    }
-
-                    using var transaction = db.Database.BeginTransaction();
-                    {
-                        var monthStart = new DateTime(SelectedYear, SelectedMonth, 1);
-                        var monthEnd = monthStart.AddMonths(1);
-                        var existing = db.Attendances.Where(a => employeeIds.Contains(a.EmployeeID)
-                            && a.Date >= monthStart && a.Date < monthEnd).ToList();
-                        if (existing.Any(a => a.IsLocked && validRecords.Any(r => AttendanceImportRules.Matches(a, r))))
-                        {
-                            MessageBox.Show("No data saved. The import would replace locked attendance records.", "Attendance locked");
-                            return;
-                        }
-                        db.Attendances.RemoveRange(existing.Where(a => validRecords.Any(r => AttendanceImportRules.Matches(a, r))));
-
-                        foreach (var item in validRecords)
-                        {
-                            db.Attendances.Add(new Attendance
-                            {
-                                EmployeeID = item.EmployeeID,
-                                Date = item.Date.Date,
-                                Status = item.Status?.Trim() 
-                            });
-                        }
-
-                        db.SaveChanges();
-                        transaction.Commit();
-                        UserRepository.LogAction(UserSession.Instance.UserID, "IMPORT_ATTENDANCE",
-                            $"Imported {validRecords.Count} employee/date records for {SelectedMonth}/{SelectedYear}; unrelated entries preserved.");
-                    }
-                }
+                Services.AttendanceService.Save(ImportedAttendanceRecords.ToList(), SelectedMonth, SelectedYear);
 
                 MessageBox.Show("Attendance records imported successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
 

@@ -199,8 +199,9 @@ namespace StafflyApp.ViewModels
             {
                 using (var db = new StafflyDbContext())
                 {
+                    using var transaction = db.Database.BeginTransaction(System.Data.IsolationLevel.Serializable);
                     var record = db.DepartmentPayrollStatuses.Find(_currentTargetStatus.PayrollStatusID);
-                    if (record != null)
+                    if (record != null && record.Status == "Pending")
                     {
                         record.Status = "Approved";
                         record.ApprovedBy = UserSession.Instance.UserID;
@@ -208,6 +209,7 @@ namespace StafflyApp.ViewModels
 
                         if (db.SaveChanges() > 0)
                         {
+                            transaction.Commit();
                             UserRepository.LogAction(
                                 UserSession.Instance.UserID,
                                 "APPROVE_PAYROLL_SHEET",
@@ -271,8 +273,9 @@ namespace StafflyApp.ViewModels
             {
                 using (var db = new StafflyDbContext())
                 {
+                    using var transaction = db.Database.BeginTransaction(System.Data.IsolationLevel.Serializable);
                     var record = db.DepartmentPayrollStatuses.Find(_currentTargetStatus.PayrollStatusID);
-                    if (record != null)
+                    if (record != null && record.Status == "Pending")
                     {
                         record.Status = "Rejected";
                         record.RejectReason = RejectReasonInput.Trim();
@@ -281,6 +284,7 @@ namespace StafflyApp.ViewModels
 
                         if (db.SaveChanges() > 0)
                         {
+                            transaction.Commit();
                             UserRepository.LogAction(
                                 UserSession.Instance.UserID,
                                 "REJECT_PAYROLL",

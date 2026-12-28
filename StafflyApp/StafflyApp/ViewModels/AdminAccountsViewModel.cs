@@ -74,7 +74,7 @@ namespace StafflyApp.ViewModels
                         RoleID = SelectedRole == "Manager" ? 2 : 3,
                         Password = BCrypt.Net.BCrypt.HashPassword(rawPassword),
                         IsActive = true,
-                        IsDefaultPassword = true, 
+                        IsDefaultPassword = true,
                         CreatedAt = DateTime.Now,
                         IsResetRequested = false,
                         TempPasswordPlain = null
@@ -96,8 +96,8 @@ namespace StafflyApp.ViewModels
                 IsCreateAccountPopupOpen = false;
                 NewUsername = string.Empty;
                 NewEmail = string.Empty;
-                passwordBox.Clear();        
-                LoadActiveAccounts();       
+                passwordBox.Clear();
+                LoadActiveAccounts();
                 MessageBox.Show("Account created successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex) { MessageBox.Show(ex.Message); }
@@ -110,8 +110,8 @@ namespace StafflyApp.ViewModels
             using (var db = new StafflyDbContext())
             {
                 var u = db.Users.Find(user.UserID);
-                if (u != null) { 
-                    u.IsActive = user.IsActive;
+                if (u != null) {
+                    u.IsActive = user.IsActive; if (u.IsActive) u.FailedLoginAttempts = 0;
                     if (db.SaveChanges() > 0)
                     {
                         // Xác định hành động kích hoạt hay vô hiệu hóa động theo trạng thái mới của nút Switch
@@ -132,7 +132,7 @@ namespace StafflyApp.ViewModels
         private void ResetPassword(User user)
         {
             if (user == null) return;
-            string randomPass = "ST@" + new Random().Next(1000, 9999).ToString();
+            string randomPass = "ST@" + Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(12));
 
             using (var db = new StafflyDbContext())
             {
@@ -141,7 +141,8 @@ namespace StafflyApp.ViewModels
                 {
                     u.Password = BCrypt.Net.BCrypt.HashPassword(randomPass);
                     u.IsDefaultPassword = true;
-                    u.IsResetRequested = false; 
+                    u.IsResetRequested = false;
+                    u.FailedLoginAttempts = 0;
                     u.TempPasswordPlain = null;
                     db.SaveChanges();
                     UserRepository.LogAction(UserSession.Instance.UserID, "RESET_PASSWORD", $"Admin reset password for user ID: {u.UserID} - Username: {u.Username}");

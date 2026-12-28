@@ -62,6 +62,8 @@
                             <ComboBox materialDesign:HintAssist.Hint="Status" Text="{Binding EditingEmployee.Status, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource MaterialDesignOutlinedComboBox}" Margin="0,6">
                                 <ComboBoxItem Content="Active"/>
                                 <ComboBoxItem Content="Probation"/>
+                                <ComboBoxItem Content="Resigned"/>
+                                <ComboBoxItem Content="On-leave"/>
                                 <ComboBoxItem Content="Inactive"/>
                             </ComboBox>
                         </StackPanel>

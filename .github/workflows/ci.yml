@@ -48,4 +48,4 @@ jobs:
           -p:NuGetAudit=true
           -p:NuGetAuditMode=all
           -p:NuGetAuditLevel=low
-          '-p:WarningsAsErrors=NU1900;NU1903;NU1904'
+          '-p:WarningsAsErrors=NU1900%3BNU1903%3BNU1904'

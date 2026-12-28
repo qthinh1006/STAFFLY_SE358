@@ -147,6 +147,9 @@ internal static class Program
         Check(timer.Elapsed.TotalSeconds<2,"R24",$"Dashboard load {timer.Elapsed.TotalMilliseconds:F0} ms on small local fixture; not a load test");
         Check(dashboard.CapacityWarning.Contains("C25 Full"),"R36","Active dashboard highlights full department");
         Check(dashboard.TotalStaffCount==employeesBefore-1,"R20","Dashboard excludes resigned employee");
+        timer.Restart(); var matches = new EmployeeRepository().SearchEmployees("C25 Test"); timer.Stop();
+        Results.Add(new { id="R24-Search", measurement="SQL employee search", milliseconds=timer.Elapsed.TotalMilliseconds, matches=matches.Count });
+        Check(matches.Count>0 && timer.Elapsed.TotalSeconds<2,"R24-Search",$"Employee search {timer.Elapsed.TotalMilliseconds:F0} ms on small local fixture; not a load test");
         foreach (var rendered in WpfRendering.Run(Output))
         {
             Results.Add(new { id="R24-UI", screen=rendered.Screen, milliseconds=rendered.Milliseconds, width=1250, height=700 });

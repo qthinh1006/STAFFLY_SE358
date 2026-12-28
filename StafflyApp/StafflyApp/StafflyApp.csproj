@@ -13,6 +13,12 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- Pin patched transitive dependencies used by the Excel and UI packages. -->
+		<PackageReference Include="PDFsharp-WPF" Version="6.2.4" />
+		<PackageReference Include="System.Security.Cryptography.Xml" Version="8.0.5" />
+		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="8.0.2" />
+		<PackageReference Include="System.Text.Json" Version="10.0.16" />
+		<PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="2.3.15" />
 		<PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
 
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />

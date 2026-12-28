@@ -17,6 +17,7 @@ namespace StafflyApp.ViewModels
 
         // --- CÁC CHỈ SỐ CARD TỔNG QUAN ---
         [ObservableProperty] private int _totalStaffCount;
+        [ObservableProperty] private string _capacityWarning = string.Empty;
         [ObservableProperty] private decimal _totalPayrollBudget;
 
         // --- CÁC THUỘC TÍNH ĐỔ SỐ LIỆU BIỂU ĐỒ (LIVECHARTS) ---
@@ -51,10 +52,13 @@ namespace StafflyApp.ViewModels
                 using (var db = new StafflyDbContext())
                 {
                     // 1. Thống kê Card 1: Tổng số lượng nhân sự đang hoạt động trong hệ thống
-                    TotalStaffCount = db.Employees.Count();
+                    TotalStaffCount = db.Employees.Count(e => e.Status != "Resigned");
 
                     // 2. Lấy danh sách tất cả phòng ban gốc để map nhãn
                     var allDepartments = db.Departments.ToList();
+                    var fullDepartments = allDepartments.Where(d => d.CurrentStaffCount >= d.HeadcountLimit).Select(d => d.DepartmentName);
+                    CapacityWarning = string.Join(", ", fullDepartments);
+                    if (CapacityWarning.Length > 0) CapacityWarning = "AT CAPACITY: " + CapacityWarning;
 
                     // 3. Truy vấn tính toán chi phí lương của TỪNG PHÒNG BAN trong tháng/năm được chọn
                     var approvedDeptIds = db.DepartmentPayrollStatuses

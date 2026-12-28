@@ -15,7 +15,9 @@ namespace StafflyApp.Data
                 .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
                 .Build();
 
-            ConnectionString = configuration.GetConnectionString("DefaultConnection");
+            ConnectionString = Environment.GetEnvironmentVariable("STAFFLY_CONNECTION_STRING")
+                ?? configuration.GetConnectionString("DefaultConnection")
+                ?? throw new InvalidOperationException("Database connection is not configured.");
         }
     }
 }

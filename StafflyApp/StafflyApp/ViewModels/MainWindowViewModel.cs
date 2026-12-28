@@ -55,6 +55,14 @@ namespace StafflyApp.ViewModels
         [RelayCommand]
         private void Navigate(string destination)
         {
+            bool allowed = destination switch
+            {
+                "AdminAccounts" or "AdminAuditLogs" or "AdminDeptLimits" => IsAdmin,
+                "Dashboard" or "Departments" => IsManager,
+                "Employees" or "Payroll" => IsManager || IsStaff,
+                _ => false
+            };
+            if (!allowed) return;
             switch (destination)
             {
                 case "Dashboard": CurrentView = new HRDashboardViewModel(); break;

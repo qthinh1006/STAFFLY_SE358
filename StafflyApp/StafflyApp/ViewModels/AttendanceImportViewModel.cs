@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Win32;
 using OfficeOpenXml;
 using StafflyApp.Data;
+using StafflyApp.Data.Repositories;
+using StafflyApp.Helpers;
 using StafflyApp.Models;
 using System;
 using System.Collections.ObjectModel;
@@ -16,7 +18,7 @@ namespace StafflyApp.ViewModels
 {
     public partial class AttendanceImportViewModel : ObservableObject
     {
-        public event Action OnImportSuccess;
+        public event Action? OnImportSuccess;
 
         [ObservableProperty] private string _excelFilePath = "No file selected...";
         [ObservableProperty] private bool _isDataLoaded = false;
@@ -30,14 +32,23 @@ namespace StafflyApp.ViewModels
             ExcelPackage.License.SetNonCommercialPersonal("StafflyApp");
         }
 
+        partial void OnSelectedMonthChanged(int value) => ClearPreview();
+        partial void OnSelectedYearChanged(int value) => ClearPreview();
+
+        private void ClearPreview()
+        {
+            ImportedAttendanceRecords.Clear();
+            IsDataLoaded = false;
+        }
+
         [RelayCommand]
         private async Task SelectExcelFile()
         {
-            var ofd = new OpenFileDialog { Filter = "Excel Files|*.xlsx;*.xls" };
+            var ofd = new OpenFileDialog { Filter = "Excel Files|*.xlsx" };
             if (ofd.ShowDialog() == true)
             {
                 ExcelFilePath = ofd.FileName;
-                ImportedAttendanceRecords.Clear();
+                ClearPreview();
                 await Task.Run(() => ReadExcelData(ExcelFilePath));
             }
         }
@@ -48,18 +59,21 @@ namespace StafflyApp.ViewModels
             {
                 using (var db = new StafflyDbContext())
                 {
-                    var allEmployees = db.Employees.Include(e => e.Department).ToList();
+                    var allEmployees = db.Employees.Include(e => e.Department).Where(e => e.Status != "Resigned").ToList();
 
                     using (var package = new ExcelPackage(new FileInfo(filePath)))
                     {
+                        if (package.Workbook.Worksheets.Count == 0 || package.Workbook.Worksheets[0].Dimension == null)
+                            throw new InvalidDataException("The workbook is empty.");
                         var worksheet = package.Workbook.Worksheets[0];
                         int totalRows = worksheet.Dimension.Rows;
 
                         for (int row = 2; row <= totalRows; row++)
                         {
+                            if (Enumerable.Range(1, 4).All(c => string.IsNullOrWhiteSpace(worksheet.Cells[row, c].Text))) continue;
                             int.TryParse(worksheet.Cells[row, 1].Value?.ToString(), out int empId);
-                            DateTime.TryParse(worksheet.Cells[row, 3].Value?.ToString(), out DateTime date);
-                            string status = worksheet.Cells[row, 4].Value?.ToString();
+                            AttendanceImportRules.TryReadDate(worksheet.Cells[row, 3].Value, out DateTime date);
+                            string status = worksheet.Cells[row, 4].Text.Trim();
 
                             var employee = allEmployees.FirstOrDefault(e => e.EmployeeID == empId);
 
@@ -70,12 +84,22 @@ namespace StafflyApp.ViewModels
                                 Date = date,
                                 Status = status,
                                 DepartmentName = employee?.Department?.DepartmentName ?? "Unknown",
+                                DepartmentID = employee?.DepartmentID,
                                 IsValid = employee != null
                             }));
                         }
                     }
                 }
-                Application.Current.Dispatcher.Invoke(() => IsDataLoaded = ImportedAttendanceRecords.Any(r => r.IsValid));
+                Application.Current.Dispatcher.Invoke(() =>
+                {
+                    AttendanceImportRules.Validate(ImportedAttendanceRecords, SelectedMonth, SelectedYear);
+                    var validated = ImportedAttendanceRecords.ToList();
+                    ImportedAttendanceRecords.Clear();
+                    foreach (var record in validated) ImportedAttendanceRecords.Add(record);
+                    IsDataLoaded = ImportedAttendanceRecords.Any() && ImportedAttendanceRecords.All(r => r.IsValid);
+                    if (!IsDataLoaded)
+                        MessageBox.Show("No data saved. Fix all highlighted rows, dates, statuses and duplicate employee/date pairs, then reload the file.", "Invalid attendance file");
+                });
             }
             catch (Exception ex) { MessageBox.Show("Error reading file: " + ex.Message, "Import Error", MessageBoxButton.OK, MessageBoxImage.Error); }
         }
@@ -85,33 +109,7 @@ namespace StafflyApp.ViewModels
         {
             try
             {
-                using (var db = new StafflyDbContext())
-                {
-                    var validRecords = ImportedAttendanceRecords.Where(r => r.IsValid).ToList();
-
-                    if (validRecords.Any())
-                    {
-                        var targetMonths = validRecords.Select(r => new { r.Date.Month, r.Date.Year }).Distinct().ToList();
-
-                        foreach (var target in targetMonths)
-                        {
-                            var oldRecords = db.Attendances.Where(a => a.Date.Month == target.Month && a.Date.Year == target.Year);
-                            db.Attendances.RemoveRange(oldRecords);
-                        }
-
-                        foreach (var item in validRecords)
-                        {
-                            db.Attendances.Add(new Attendance
-                            {
-                                EmployeeID = item.EmployeeID,
-                                Date = item.Date.Date,
-                                Status = item.Status?.Trim() 
-                            });
-                        }
-
-                        db.SaveChanges();
-                    }
-                }
+                Services.AttendanceService.Save(ImportedAttendanceRecords.ToList(), SelectedMonth, SelectedYear);
 
                 MessageBox.Show("Attendance records imported successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
 

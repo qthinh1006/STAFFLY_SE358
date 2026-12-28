@@ -25,6 +25,12 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Publish Windows x64 application
         run: dotnet publish StafflyApp/StafflyApp/StafflyApp.csproj --configuration Release --runtime win-x64 --self-contained true --output publish
+      - name: Include database upgrade script and guides
+        run: |
+          dotnet tool restore
+          dotnet ef migrations script --idempotent --project StafflyApp/StafflyApp --output publish/STAFFLY-migrations.sql
+          Copy-Item README.md publish/README.md
+          Copy-Item docs/USER_GUIDE.md publish/USER_GUIDE.md
       - name: Package application
         run: Compress-Archive -Path publish/* -DestinationPath STAFFLY-win-x64.zip
       - name: Create GitHub Release with Windows ZIP

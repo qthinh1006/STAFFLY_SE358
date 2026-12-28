@@ -110,6 +110,8 @@
                                       Style="{StaticResource MaterialDesignFloatingHintComboBox}" FontSize="15" FontWeight="SemiBold" Foreground="#10B981">
                                 <ComboBoxItem Content="Active" Foreground="#10B981"/>
                                 <ComboBoxItem Content="Probation" Foreground="#F59E0B"/>
+                                <ComboBoxItem Content="Resigned"/>
+                                <ComboBoxItem Content="On-leave"/>
                                 <ComboBoxItem Content="Inactive" Foreground="#EF4444"/>
                             </ComboBox>
                         </StackPanel>

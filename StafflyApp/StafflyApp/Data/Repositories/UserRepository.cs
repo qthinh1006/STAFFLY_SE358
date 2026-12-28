@@ -1,5 +1,6 @@
 ﻿using Microsoft.Data.SqlClient;
 using StafflyApp.Data.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using StafflyApp.Helpers;
 using StafflyApp.Models;
 using System;
@@ -44,66 +45,40 @@ namespace StafflyApp.Data.Repositories
 
         public User? AuthenticateUser(string username, string password)
         {
-            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
-                return null;
-
-            username = username.Trim();
-            password = password.Trim();
-
-            using (var conn = new SqlConnection(DatabaseConfig.ConnectionString))
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password)) return null;
+            using var db = new StafflyDbContext();
+            using var transaction = db.Database.BeginTransaction(System.Data.IsolationLevel.Serializable);
+            var user = db.Users.SingleOrDefault(u => u.Username == username.Trim());
+            if (user == null || !user.IsActive || user.FailedLoginAttempts >= 5) return null;
+            bool valid;
+            try { valid = PasswordHelper.VerifyPassword(password, user.Password ?? ""); }
+            catch { valid = false; }
+            if (!valid)
             {
-                string query = "SELECT * FROM Users WHERE Username = @Username";
-                var cmd = new SqlCommand(query, conn);
-                cmd.Parameters.AddWithValue("@Username", username);
-
-                conn.Open();
-                using (var reader = cmd.ExecuteReader())
-                {
-                    if (reader.Read())
-                    {
-                        string hashedPasswordInDb = reader["Password"] != DBNull.Value ? reader["Password"].ToString() : "";
-                        bool isPasswordValid = false;
-
-                        try
-                        {
-                            if (!string.IsNullOrEmpty(hashedPasswordInDb) && hashedPasswordInDb.StartsWith("$2a$"))
-                            {
-                                isPasswordValid = PasswordHelper.VerifyPassword(password, hashedPasswordInDb);
-                            }
-                        }
-                        catch
-                        {
-                            isPasswordValid = false;
-                        }
-
-                        // Fallback check chuỗi thô cho eed data cũ
-                        if (!isPasswordValid)
-                        {
-                            isPasswordValid = (password == hashedPasswordInDb);
-                        }
-
-                        if (isPasswordValid)
-                        {
-                            var user = new User
-                            {
-                                UserID = Convert.ToInt32(reader["UserID"]),
-                                Username = reader["Username"].ToString(),
-                                RoleID = reader["RoleID"] != DBNull.Value ? Convert.ToInt32(reader["RoleID"]) : null,
-                                RoleName = reader["RoleName"] != DBNull.Value ? reader["RoleName"].ToString() : "Admin",
-                                IsActive = reader["IsActive"] != DBNull.Value ? Convert.ToBoolean(reader["IsActive"]) : false,
-                                IsDefaultPassword = reader["IsDefaultPassword"] != DBNull.Value ? Convert.ToBoolean(reader["IsDefaultPassword"]) : false,
-                                Email = reader["Email"] != DBNull.Value ? reader["Email"].ToString() : string.Empty,
-                                CreatedAt = reader["CreatedAt"] != DBNull.Value ? Convert.ToDateTime(reader["CreatedAt"]) : DateTime.Now,
-                                IsResetRequested = reader["IsResetRequested"] != DBNull.Value ? Convert.ToBoolean(reader["IsResetRequested"]) : false,
-                                TempPasswordPlain = reader["TempPasswordPlain"] != DBNull.Value ? reader["TempPasswordPlain"].ToString() : null
-                            };
-                            LogAction(user.UserID, "LOGIN", $"User {user.Username} logged in successfully.");
-                            return user;
-                        }
-                    }
-                }
+                user.FailedLoginAttempts++;
+                db.SaveChanges(); transaction.Commit();
+                return null;
             }
-            return null; 
+            user.FailedLoginAttempts = 0;
+            db.AuditLogs.Add(new AuditLog { UserID = user.UserID, Action = "LOGIN",
+                Detail = $"User {user.Username} logged in successfully.", Timestamp = DateTime.Now });
+            db.SaveChanges(); transaction.Commit();
+            return user;
+        }
+
+        public static void UpgradeLegacyPasswords()
+        {
+            using var db = new StafflyDbContext();
+            foreach (var user in db.Users.ToList())
+            {
+                if (!string.IsNullOrEmpty(user.Password) && !user.Password.StartsWith("$2"))
+                {
+                    user.Password = PasswordHelper.HashPassword(user.Password);
+                    user.IsDefaultPassword = true;
+                }
+                user.TempPasswordPlain = null;
+            }
+            db.SaveChanges();
         }
 
         public Employee? GetEmployeeByUserId(int userId)

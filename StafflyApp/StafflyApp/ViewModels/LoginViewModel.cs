@@ -34,30 +34,6 @@ namespace StafflyApp.ViewModels
             if (passwordBox == null) return;
 
             ErrorMessage = string.Empty;
-            // Kiểm tra mật khẩu tạm thời trước khi Login
-            using (var db = new StafflyDbContext())
-            {
-                string inputUsername = Username.Trim().ToLower();
-                var userCheck = db.Users.FirstOrDefault(u => u.Username.ToLower() == inputUsername);
-
-                // Nếu tìm thấy User có mật khẩu tạm thời và ô mật khẩu hiện tại trên giao diện đang bị trống 
-                // HOẶC mật khẩu gõ vào chưa khớp với mật khẩu tạm đó
-                if (userCheck != null && !string.IsNullOrEmpty(userCheck.TempPasswordPlain) && passwordBox.Password != userCheck.TempPasswordPlain)
-                {
-                    // Tự động gán mật khẩu tạm bốc từ DB vào thẳng ô PasswordBox trên giao diện UI
-                    passwordBox.Password = userCheck.TempPasswordPlain;
-
-                    MessageBox.Show(
-                        $"The system detects that your account password has recently been reset by the Admin.\n\n" +
-                        $"The temporary password [{userCheck.TempPasswordPlain}] has been automatically filled for you.\n" +
-                        $"Please click 'Sign In' again to access the system!",
-                        "Temporary Password Detected",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Information
-                    );
-                    return; 
-                }
-            }
             string password = passwordBox.Password;
 
             if (string.IsNullOrEmpty(Username) || string.IsNullOrEmpty(password))
@@ -77,6 +53,8 @@ namespace StafflyApp.ViewModels
                                     "Access Denied", MessageBoxButton.OK, MessageBoxImage.Stop);
                     return;
                 }
+
+
 
                 // Gán thông tin người dùng vào Session hệ thống
                 UserSession.Instance.UserID = authenticatedUser.UserID;
@@ -114,7 +92,7 @@ namespace StafflyApp.ViewModels
             }
             else
             {
-                ErrorMessage = "Incorrect username or password!";
+                ErrorMessage = "Incorrect credentials, disabled account, or five failed attempts. Contact Admin to unlock.";
             }
         }
         [RelayCommand]

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../StafflyApp/StafflyApp/Helpers/AttendanceImportRules.cs" Link="AttendanceImportRules.cs" />
+    <Compile Include="../../StafflyApp/StafflyApp/Models/AttendanceImportModel.cs" Link="AttendanceImportModel.cs" />
+    <Compile Include="../../StafflyApp/StafflyApp/Models/Attendance.cs" Link="Attendance.cs" />
+    <Compile Include="../../StafflyApp/StafflyApp/Models/Employee.cs" Link="Employee.cs" />
+    <Compile Include="../../StafflyApp/StafflyApp/Models/Department.cs" Link="Department.cs" />
+  </ItemGroup>
+</Project>

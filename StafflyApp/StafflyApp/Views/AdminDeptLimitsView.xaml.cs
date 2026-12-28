@@ -32,12 +32,10 @@ namespace StafflyApp.Views
             {
                 if (e.Row.Item is Department editedDept && this.DataContext is AdminDeptLimitsViewModel vm)
                 {
-                    var textBox = e.EditingElement as TextBox;
-                    if (textBox != null && int.TryParse(textBox.Text, out int newValue))
-                    {
-                        editedDept.HeadcountLimit = newValue;
+                    if (e.EditingElement is TextBox textBox)
+                        textBox.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+                    if (!Validation.GetHasError(e.EditingElement))
                         vm.SaveDeptLimitDataCommand.Execute(editedDept);
-                    }
                 }
             }
         }
